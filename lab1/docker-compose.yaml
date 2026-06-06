@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: sakila
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./sakila-db/sakila-schema.sql:/docker-entrypoint-initdb.d/01-sakila-schema.sql
+      - ./sakila-db/sakila-data.sql:/docker-entrypoint-initdb.d/02-sakila-data.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassword"]
+      timeout: 10s
+      retries: 10
+
+  jupyter:
+    image: jupyter/base-notebook:python-3.11
+    container_name: lab1-jupyter
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8888:8888"
+    volumes:
+      - .:/home/jovyan/work
+    working_dir: /home/jovyan/work
+    command: >
+      bash -c "pip install sqlalchemy pymysql ipython-sql python-dotenv pandas prettytable==3.10.2
+      && start-notebook.py --NotebookApp.token='' --NotebookApp.password=''"
